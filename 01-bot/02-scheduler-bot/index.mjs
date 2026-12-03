@@ -18,8 +18,13 @@ async function checkUpdates() {
   }
 }
 
-console.log('Бот запущен, опрашиваю Telegram каждые 10 секунд...');
-checkUpdates();
+async function main() {
+  console.log('Бот запущен, опрашиваю Telegram каждые 10 секунд...');
 
+  while (true) {
+    await checkUpdates();
+    await new Promise((resolve) => setTimeout(resolve, 10_000));
+  }
+}
 
-setInterval(checkUpdates, 10_000);
+main();
