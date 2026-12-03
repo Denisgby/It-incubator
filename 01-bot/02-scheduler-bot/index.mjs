@@ -20,4 +20,6 @@ async function checkUpdates() {
 
 console.log('Бот запущен, опрашиваю Telegram каждые 10 секунд...');
 checkUpdates();
+
+
 setInterval(checkUpdates, 10_000);
