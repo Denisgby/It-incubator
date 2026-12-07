@@ -107,6 +107,48 @@ app.get('/random', (c) => {
 // Webhook для Telegram
 // ============================================
 
+// --- «Мозг» бота: какой ответ на какую фразу ---
+// Функция получает текст сообщения и ВОЗВРАЩАЕТ (return) строку-ответ.
+// Вынесли логику в отдельную функцию, чтобы обработчик webhook
+// оставался коротким, а ответы было удобно дополнять.
+function getBotReply(text) {
+    // Приводим текст к нижнему регистру (toLowerCase) и убираем
+    // пробелы по краям (trim). Теперь «Привет», «привет» и « привет »
+    // — одна и та же фраза, удобно сравнивать.
+    const phrase = text.trim().toLowerCase();
+
+    // Цепочка if / else if / else — проверки идут сверху вниз,
+    // выполнится МАКСИМУМ одна ветка, остальные пропустит.
+    // Внутри условий || означает «или»: достаточно совпадения ЛЮБОЙ фразы.
+    if (phrase === 'привет' || phrase === 'здравствуй' || phrase === 'hello') {
+        return 'Привет! Я учебный бот. Напиши «помощь», и я расскажу, что умею.';
+    }
+
+    if (phrase === 'время' || phrase === 'time') {
+        return `Сейчас ${new Date().toLocaleTimeString('ru-RU')}.`;
+    }
+
+    if (phrase === 'дата' || phrase === 'число') {
+        return `Сегодня ${new Date().toLocaleDateString('ru-RU')}.`;
+    }
+
+    if (phrase === 'день') {
+        const day = new Date().toLocaleDateString('ru-RU', { weekday: 'long' });
+        return `Сегодня ${day}.`;
+    }
+
+    if (phrase === 'рандом' || phrase === 'random') {
+        return `Твоё случайное число: ${Math.floor(Math.random() * 100) + 1}.`;
+    }
+
+    if (phrase === 'помощь' || phrase === 'help' || phrase === 'команды') {
+        return 'Вот что я понимаю: «привет», «время», «дата», «день», «рандом». Всё остальное повторяю за тобой.';
+    }
+
+    // Если ни одна проверка не подошла — эхо, как раньше.
+    return `Эхо: ${text}`;
+}
+
 // --- Приём обновлений: POST /webhook ---
 // Webhook — это «наоборот» по сравнению с polling из урока 03:
 // не мы раз в секунду спрашиваем Telegram «есть новые сообщения?»,
@@ -128,7 +170,10 @@ app.post('/webhook', async (c) => {
         // update.message.text — текст сообщения пользователя.
         // update.message.chat.id — номер чата; именно туда шлём ответ.
         const chatId = message.chat.id;
-        const replyText = `Эхо (webhook): ${message.text}`;
+
+        // «Мозг» бота выбирает ответ на фразу пользователя.
+        const replyText = getBotReply(message.text);
+        console.log(`Ответ бота: ${replyText}`);
 
         // Отвечаем через Bot API — это ОТДЕЛЬНЫЙ исходящий запрос
         // от нашего сервера к серверам Telegram.
