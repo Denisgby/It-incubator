@@ -1,10 +1,10 @@
 {
-  "name": "05-hono-simple-backend",
+  "name": "06-hono-webhook-bot",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Учебный сервер на Hono с webhook для Telegram",
+  "main": "index.mjs",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node index.mjs"
   },
   "keywords": [],
   "author": "",
