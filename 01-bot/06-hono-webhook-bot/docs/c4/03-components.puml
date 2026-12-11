@@ -1,0 +1,53 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+title C4, уровень 3 — Components: Webhook-приложение (week1)
+
+Container_Boundary(app, "Webhook-приложение") {
+    Component(routes, "Presentation: маршруты Hono", "presentation/app.mjs", "Парсит HTTP-запросы и команды Telegram (/start, /weather, /convert, /currencies), выбирает сценарий")
+
+    Component(startUc, "Start Use Case", "application/start-use-case.mjs", "Сценарий /start: приветствие и подсказка")
+    Component(weatherUc, "Weather Use Case", "application/weather-use-case.mjs", "Сценарий /weather: валидация города, оформление прогноза")
+    Component(convertUc, "Convert Use Case", "application/convert-use-case.mjs", "Сценарий /convert: валидация суммы и валюты, оформление результата")
+    Component(currenciesUc, "Currencies Use Case", "application/currencies-use-case.mjs", "Сценарий /currencies (доп. команда, звёздочка): список валют")
+    Component(chatUc, "Chat Use Case", "application/chat-use-case.mjs", "Сценарий для обычных фраз и эхо")
+
+    Component(tgAdapter, "Telegram Adapter", "adapters/telegram-adapter.mjs", "Отправка сообщений через Bot API")
+    Component(weatherAdapter, "Weather Adapter", "adapters/weather-adapter.mjs", "Запрос текущей погоды в WeatherAPI.com")
+    Component(currencyAdapter, "Currency Adapter", "adapters/currency-adapter.mjs", "Курсы валют и список валют Frankfurter")
+
+    Component(config, "Config", "config.mjs", "Токены и порт: из переменных окружения или token.mjs")
+}
+
+Container_Ext(telegram, "Telegram Bot API", "внешний")
+Container_Ext(weatherapi, "WeatherAPI.com", "внешний")
+Container_Ext(frankfurter, "Frankfurter", "внешний")
+
+' presentation -> application (выбор сценария)
+Rel(routes, startUc, "вызывает")
+Rel(routes, weatherUc, "вызывает")
+Rel(routes, convertUc, "вызывает")
+Rel(routes, currenciesUc, "вызывает")
+Rel(routes, chatUc, "вызывает")
+
+' application -> adapters
+Rel(startUc, tgAdapter, "sendMessage")
+Rel(chatUc, tgAdapter, "sendMessage")
+Rel(weatherUc, weatherAdapter, "getCurrentWeather")
+Rel(weatherUc, tgAdapter, "sendMessage")
+Rel(convertUc, currencyAdapter, "convertToUsd")
+Rel(convertUc, tgAdapter, "sendMessage")
+Rel(currenciesUc, currencyAdapter, "getCurrencies")
+Rel(currenciesUc, tgAdapter, "sendMessage")
+
+' adapters -> внешние системы
+Rel(tgAdapter, telegram, "POST sendMessage")
+Rel(weatherAdapter, weatherapi, "GET current.json")
+Rel(currencyAdapter, frankfurter, "GET /v1/latest, /v1/currencies")
+
+' конфиг используется адаптерами
+Rel(tgAdapter, config, "botToken")
+Rel(weatherAdapter, config, "weatherApiKey")
+
+SHOW_LEGEND()
+@enduml

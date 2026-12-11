@@ -1,0 +1,23 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+title C4, уровень 2 — Containers: Telegram-бот (week1)
+
+Person(user, "Пользователь", "Пишет команды боту")
+System_Ext(telegram, "Telegram", "Bot API и webhook")
+
+System_Boundary(bot, "Telegram-бот") {
+    Container(app, "Webhook-приложение", "Node.js 26, Hono", "Принимает обновления от Telegram, разбирает команды, ходит за данными во внешние API и отвечает пользователю. Слои внутри: presentation -> application -> adapters")
+}
+
+System_Ext(weatherapi, "WeatherAPI.com", "Текущая погода по городу")
+System_Ext(frankfurter, "Frankfurter", "Курсы валют ЕЦБ, без ключа")
+
+Rel(user, telegram, "Сообщения", "HTTPS")
+Rel(telegram, app, "Обновления (новые сообщения)", "POST /webhook, HTTPS, JSON")
+Rel(app, telegram, "Ответы", "POST sendMessage, HTTPS")
+Rel(app, weatherapi, "Погода по городу", "GET current.json, HTTPS")
+Rel(app, frankfurter, "Курсы и список валют", "GET /v1/latest, /v1/currencies, HTTPS")
+
+SHOW_LEGEND()
+@enduml

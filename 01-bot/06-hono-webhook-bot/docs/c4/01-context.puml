@@ -1,0 +1,19 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+
+title C4, уровень 1 — System Context: Telegram-бот (week1)
+
+Person(user, "Пользователь", "Пишет боту команды: /start, /weather, /convert, /currencies")
+System(telegram, "Telegram", "Мессенджер: Bot API и доставка обновлений через webhook")
+System(bot, "Telegram-бот", "Webhook-сервис на Node.js + Hono: принимает команды и отвечает пользователю")
+System_Ext(weatherapi, "WeatherAPI.com", "Текущая погода по городу (внешний сервис, нужен ключ)")
+System_Ext(frankfurter, "Frankfurter", "Курсы валют ЕЦБ, без ключа (внешний сервис)")
+
+Rel(user, telegram, "Отправляет сообщения", "HTTPS")
+Rel(telegram, bot, "Доставляет обновления", "POST /webhook, HTTPS")
+Rel(bot, telegram, "Отправляет ответы", "sendMessage, HTTPS")
+Rel(bot, weatherapi, "Запрашивает погоду", "GET current.json, HTTPS")
+Rel(bot, frankfurter, "Запрашивает курсы валют", "GET /v1/latest, HTTPS")
+
+SHOW_LEGEND()
+@enduml
