@@ -21,3 +21,8 @@ export const config = {
     weatherApiKey: process.env.WEATHER_API_KEY || localSecrets.weatherApiKey,
     port: Number(process.env.PORT) || 3002, // на хостинге PORT задаёт платформа
 };
+
+// Диагностика при старте: НЕ печатаем сами секреты, только заданы они или нет —
+// так по логам сервера видно, доехали ли переменные окружения до приложения.
+console.log('Старт. BOT_TOKEN задан:', Boolean(config.botToken),
+    '| WEATHER_API_KEY задан:', Boolean(config.weatherApiKey));

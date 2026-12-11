@@ -33,6 +33,9 @@ export const weatherAdapter = {
                 // ?. — optional chaining: если какого-то поля нет, будет undefined,
                 // а не ошибка. .catch — если тело вообще не JSON.
                 const errorBody = await response.json().catch(() => null);
+                // Детали ошибки — в лог сервера: без них невозможно понять,
+                // почему внешний API отказал (ключ? город? сбой?).
+                console.error('WeatherAPI: HTTP', response.status, JSON.stringify(errorBody));
                 const code = errorBody?.error?.code;
                 // Код 1006 у WeatherAPI — именно «город не найден».
                 return code === 1006
