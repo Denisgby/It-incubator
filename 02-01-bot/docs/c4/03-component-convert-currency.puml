@@ -1,0 +1,38 @@
+@startuml 03-component-convert-currency
+!include <C4/C4_Component>
+
+title Component Diagram — Convert currency (/convert)
+
+System_Ext(telegram, "Telegram Bot API", "api.telegram.org")
+System_Ext(frankfurter, "Frankfurter", "api.frankfurter.dev")
+
+Container_Boundary(app, "Bot Web Application") {
+    Boundary(presentation, "presentation/") {
+        Component(router, "telegramWebhookRouter", "Hono router", "For /convert parses the amount (12.5 / 12,5) and the currency codes from the text and calls the use case")
+        Component(convertPresenter, "convertCurrencyPresenter", "JavaScript object literal, returns strings only", "converted / invalidRequest / unknownCurrency / ratesUnavailable → reply text; formats numbers (up to 4 decimals, thousands separator), rate and rate date; owns the format hint")
+    }
+
+    Boundary(application, "application/") {
+        Component(convertUC, "convertCurrencyUseCase", "JavaScript object literal, execute({chatId, amount, from, to})", "Validates amount and currency codes, gets the rate, computes the result; decides what to reply for bad input, unknown currency, service unavailable; takes the text from the presenter and sends it")
+    }
+
+    Boundary(adapters, "adapters/") {
+        Component(rateClient, "frankfurterApiClient", "JavaScript object literal, fetch", "getRate(from, to) → {date, rate}; HTTP 422 → unknown currency error")
+        Component(tgClient, "telegramApiClient", "JavaScript object literal, fetch", "sendMessage; maps to Bot API format (chat_id)")
+    }
+}
+
+Rel(router, convertUC, "/convert → execute({chatId, amount, from, to})")
+Rel(convertUC, convertPresenter, "converted(...) / invalidRequest() / unknownCurrency({currency, from, to}) / ratesUnavailable() → text")
+Rel(convertUC, rateClient, "getRate(from, to)")
+Rel(convertUC, tgClient, "sendMessage(chatId, text)")
+Rel(rateClient, frankfurter, "GET /v2/rate/{from}/{to}", "HTTPS/JSON")
+Rel(tgClient, telegram, "POST /sendMessage", "HTTPS/JSON")
+
+note right of convertPresenter
+  Temporary exception: application imports the presenter from presentation.
+  The next step turns presenters into ports implemented in infrastructure.
+end note
+
+SHOW_LEGEND()
+@enduml

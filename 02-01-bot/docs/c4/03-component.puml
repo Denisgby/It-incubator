@@ -1,0 +1,61 @@
+@startuml 03-component
+!include <C4/C4_Component>
+
+title Component Diagram — whole bot application
+
+System_Ext(telegram, "Telegram Bot API", "api.telegram.org")
+System_Ext(weatherapi, "WeatherAPI.com", "api.weatherapi.com")
+System_Ext(frankfurter, "Frankfurter", "api.frankfurter.dev")
+
+Container_Boundary(app, "Bot Web Application") {
+    Boundary(presentation, "presentation/") {
+        Component(router, "telegramWebhookRouter", "Hono router", "Checks the secret header, parses the command and its arguments from the message text, calls the matching use case; always answers 200 so Telegram does not redeliver the update")
+        Component(startPresenter, "startGreetingPresenter", "JavaScript object literal, returns strings only", "greeting(firstName) → reply text")
+        Component(weatherPresenter, "getWeatherPresenter", "JavaScript object literal, returns strings only", "weather / cityMissing / cityNotFound / weatherUnavailable → reply text; owns the format hint")
+        Component(convertPresenter, "convertCurrencyPresenter", "JavaScript object literal, returns strings only", "converted / invalidRequest / unknownCurrency / ratesUnavailable → reply text; formats numbers (up to 4 decimals, thousands separator), rate and rate date")
+        Component(unrecognizedPresenter, "unrecognizedMessagePresenter", "JavaScript object literal, returns strings only", "hint() → reply text; lists only the commands that do something useful")
+    }
+
+    Boundary(application, "application/") {
+        Component(startUC, "startGreetingUseCase", "JavaScript object literal, execute({chatId, firstName})", "Greets the user by name and shows example commands")
+        Component(weatherUC, "getWeatherUseCase", "JavaScript object literal, execute({chatId, city})", "Checks the city is present, asks the weather client, decides what to reply for a missing city, an unknown city, or an unavailable service")
+        Component(convertUC, "convertCurrencyUseCase", "JavaScript object literal, execute({chatId, amount, from, to})", "Validates amount and currency codes, gets the rate, computes the result, decides what to reply for bad input, unknown currency, unavailable rates")
+        Component(unrecognizedUC, "unrecognizedMessageUseCase", "JavaScript object literal, execute({chatId})", "Replies with a hint for anything that is not a known command")
+    }
+
+    Boundary(adapters, "adapters/") {
+        Component(tgClient, "telegramApiClient", "JavaScript object literal, fetch", "sendMessage(chatId, text); maps to Bot API format (chat_id)")
+        Component(weatherClient, "weatherApiClient", "JavaScript object literal, fetch", "getCurrentWeather(city) → weather fields; HTTP 400 code 1006 → CITY_NOT_FOUND error; the API key never gets into logs")
+        Component(rateClient, "frankfurterApiClient", "JavaScript object literal, fetch", "getRate(from, to) → {date, rate}; HTTP 422 → UNKNOWN_CURRENCY error")
+    }
+}
+
+Rel(router, startUC, "/start → execute({chatId, firstName})")
+Rel(router, weatherUC, "/weather → execute({chatId, city})")
+Rel(router, convertUC, "/convert → execute({chatId, amount, from, to})")
+Rel(router, unrecognizedUC, "any other text → execute({chatId})")
+
+Rel(startUC, startPresenter, "greeting(firstName) → text")
+Rel(weatherUC, weatherPresenter, "weather(...) / cityMissing() / cityNotFound(city) / weatherUnavailable() → text")
+Rel(convertUC, convertPresenter, "converted(...) / invalidRequest() / unknownCurrency(...) / ratesUnavailable() → text")
+Rel(unrecognizedUC, unrecognizedPresenter, "hint() → text")
+
+Rel(startUC, tgClient, "sendMessage(chatId, text)")
+Rel(weatherUC, tgClient, "sendMessage(chatId, text)")
+Rel(convertUC, tgClient, "sendMessage(chatId, text)")
+Rel(unrecognizedUC, tgClient, "sendMessage(chatId, text)")
+
+Rel(weatherUC, weatherClient, "getCurrentWeather(city)")
+Rel(convertUC, rateClient, "getRate(from, to)")
+
+Rel(weatherClient, weatherapi, "GET /v1/current.json", "HTTPS/JSON")
+Rel(rateClient, frankfurter, "GET /v2/rate/{from}/{to}", "HTTPS/JSON")
+Rel(tgClient, telegram, "POST /sendMessage", "HTTPS/JSON")
+
+note right of router
+  Temporary exception: application imports the presenters from presentation.
+  The next step turns presenters into ports implemented in infrastructure.
+end note
+
+SHOW_LEGEND()
+@enduml

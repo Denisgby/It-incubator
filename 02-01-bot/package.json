@@ -1,0 +1,15 @@
+{
+  "name": "02-01-bot",
+  "version": "1.0.0",
+  "description": "Telegram-бот по спецификациям (week 2): presentation → application → adapters",
+  "main": "src/index.mjs",
+  "type": "module",
+  "scripts": {
+    "start": "node src/index.mjs"
+  },
+  "license": "ISC",
+  "dependencies": {
+    "@hono/node-server": "^2.1.11",
+    "hono": "^4.13.23"
+  }
+}

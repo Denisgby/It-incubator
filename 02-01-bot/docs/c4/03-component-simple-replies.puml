@@ -1,0 +1,39 @@
+@startuml 03-component-simple-replies
+!include <C4/C4_Component>
+
+title Component Diagram — Simple replies (/start, unrecognized message)
+
+System_Ext(telegram, "Telegram Bot API", "api.telegram.org")
+
+Container_Boundary(app, "Bot Web Application") {
+    Boundary(presentation, "presentation/") {
+        Component(router, "telegramWebhookRouter", "Hono router", "For /start takes the sender's first_name; any text that is not a known command goes to the unrecognized-message use case")
+        Component(startPresenter, "startGreetingPresenter", "JavaScript object literal, returns strings only", "greeting(firstName) → reply text; greets by name when it is known")
+        Component(unrecognizedPresenter, "unrecognizedMessagePresenter", "JavaScript object literal, returns strings only", "hint() → reply text; lists only the commands that do something useful")
+    }
+
+    Boundary(application, "application/") {
+        Component(startUC, "startGreetingUseCase", "JavaScript object literal, execute({chatId, firstName})", "Greets the user and shows example commands")
+        Component(unrecognizedUC, "unrecognizedMessageUseCase", "JavaScript object literal, execute({chatId})", "Replies with a hint for anything that is not a known command")
+    }
+
+    Boundary(adapters, "adapters/") {
+        Component(tgClient, "telegramApiClient", "JavaScript object literal, fetch", "sendMessage; maps to Bot API format (chat_id)")
+    }
+}
+
+Rel(router, startUC, "/start → execute({chatId, firstName})")
+Rel(router, unrecognizedUC, "any other text → execute({chatId})")
+Rel(startUC, startPresenter, "greeting(firstName) → text")
+Rel(unrecognizedUC, unrecognizedPresenter, "hint() → text")
+Rel(startUC, tgClient, "sendMessage(chatId, text)")
+Rel(unrecognizedUC, tgClient, "sendMessage(chatId, text)")
+Rel(tgClient, telegram, "POST /sendMessage", "HTTPS/JSON")
+
+note right of startPresenter
+  Temporary exception: application imports the presenter from presentation.
+  The next step turns presenters into ports implemented in infrastructure.
+end note
+
+SHOW_LEGEND()
+@enduml

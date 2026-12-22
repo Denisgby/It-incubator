@@ -1,0 +1,38 @@
+@startuml 03-component-get-weather
+!include <C4/C4_Component>
+
+title Component Diagram — Get weather (/weather)
+
+System_Ext(telegram, "Telegram Bot API", "api.telegram.org")
+System_Ext(weatherapi, "WeatherAPI.com", "api.weatherapi.com")
+
+Container_Boundary(app, "Bot Web Application") {
+    Boundary(presentation, "presentation/") {
+        Component(router, "telegramWebhookRouter", "Hono router", "For /weather takes the rest of the message text as the city name and calls the use case")
+        Component(weatherPresenter, "getWeatherPresenter", "JavaScript object literal, returns strings only", "weather / cityMissing / cityNotFound / weatherUnavailable → reply text; owns the format hint")
+    }
+
+    Boundary(application, "application/") {
+        Component(weatherUC, "getWeatherUseCase", "JavaScript object literal, execute({chatId, city})", "Checks the city is present, gets the current weather, decides what to reply for a missing city, an unknown city, or an unavailable service; takes the text from the presenter and sends it")
+    }
+
+    Boundary(adapters, "adapters/") {
+        Component(weatherClient, "weatherApiClient", "JavaScript object literal, fetch", "getCurrentWeather(city) → {city, country, localTime, description, temperatureC, feelsLikeC, windKph, humidity}; HTTP 400 code 1006 → CITY_NOT_FOUND error; the API key never gets into logs")
+        Component(tgClient, "telegramApiClient", "JavaScript object literal, fetch", "sendMessage; maps to Bot API format (chat_id)")
+    }
+}
+
+Rel(router, weatherUC, "/weather → execute({chatId, city})")
+Rel(weatherUC, weatherPresenter, "weather(...) / cityMissing() / cityNotFound(city) / weatherUnavailable() → text")
+Rel(weatherUC, weatherClient, "getCurrentWeather(city)")
+Rel(weatherUC, tgClient, "sendMessage(chatId, text)")
+Rel(weatherClient, weatherapi, "GET /v1/current.json", "HTTPS/JSON")
+Rel(tgClient, telegram, "POST /sendMessage", "HTTPS/JSON")
+
+note right of weatherPresenter
+  Temporary exception: application imports the presenter from presentation.
+  The next step turns presenters into ports implemented in infrastructure.
+end note
+
+SHOW_LEGEND()
+@enduml
